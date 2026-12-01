@@ -177,21 +177,6 @@ new class extends Component {
                     <h1 class="text-3xl font-bold text-gray-800">Relevé de Notes</h1>
                     <p class="text-gray-500">Recherchez un étudiant et téléchargez son relevé officiel.</p>
                 </div>
-
-                {{-- Matieres : affichees ou non sous chaque UE, sur tous les releves --}}
-                <button type="button" wire:click="basculerMatieres" role="switch"
-                    aria-checked="{{ $afficherMatieres ? 'true' : 'false' }}"
-                    class="inline-flex items-center gap-3 px-4 py-2.5 bg-white border border-gray-200 rounded-xl shadow-sm hover:bg-gray-50 transition">
-                    <span class="relative inline-block w-10 h-6 rounded-full transition-colors {{ $afficherMatieres ? 'bg-indigo-600' : 'bg-gray-300' }}">
-                        <span class="absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform {{ $afficherMatieres ? 'translate-x-4' : '' }}"></span>
-                    </span>
-                    <span class="text-left leading-tight">
-                        <span class="block text-sm font-medium text-gray-800">Matières sur le relevé</span>
-                        <span class="block text-xs {{ $afficherMatieres ? 'text-indigo-600' : 'text-gray-400' }}">
-                            {{ $afficherMatieres ? 'Affichées sous chaque UE' : 'Masquées — une ligne par UE' }}
-                        </span>
-                    </span>
-                </button>
             </div>
 
         {{-- ─── Recherche directe ─── --}}
@@ -329,8 +314,9 @@ new class extends Component {
 
             </div>
 
-            {{-- Badge session --}}
-            <div class="mt-3">
+            {{-- Badge session, et a droite l'interrupteur des matieres --}}
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
                 @if ($examen_id)
                     @php $exNom = $examens->firstWhere('id', $examen_id)?->titre ?? '—'; @endphp
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold rounded-full">
@@ -347,6 +333,22 @@ new class extends Component {
                         Aucune session — le relevé inclura toutes les notes disponibles
                     </span>
                 @endif
+                </div>
+
+                {{-- Matieres : affichees ou non sous chaque UE, sur tous les releves --}}
+                <button type="button" wire:click="basculerMatieres" role="switch"
+                    aria-checked="{{ $afficherMatieres ? 'true' : 'false' }}"
+                    class="inline-flex items-center gap-3 px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl hover:bg-gray-100 transition">
+                    <span class="relative inline-block w-10 h-6 rounded-full transition-colors {{ $afficherMatieres ? 'bg-indigo-600' : 'bg-gray-300' }}">
+                        <span class="absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform {{ $afficherMatieres ? 'translate-x-4' : '' }}"></span>
+                    </span>
+                    <span class="text-left leading-tight">
+                        <span class="block text-sm font-medium text-gray-800">Matières sur le relevé</span>
+                        <span class="block text-xs {{ $afficherMatieres ? 'text-indigo-600' : 'text-gray-400' }}">
+                            {{ $afficherMatieres ? 'Affichées sous chaque UE' : 'Masquées — une ligne par UE' }}
+                        </span>
+                    </span>
+                </button>
             </div>
         </div>
 
