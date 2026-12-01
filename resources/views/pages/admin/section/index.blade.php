@@ -27,6 +27,7 @@ new class extends Component {
     public $newConfigId = ''; // Pour ajouter une nouvelle configuration
 
     public $name = '';
+    public $name_en = '';
     public $abbreviation = '';
     public $code = '';
     public $status = 'pending';
@@ -55,7 +56,7 @@ new class extends Component {
 
     public function functionShowAddModal()
     {
-        $this->reset(['name', 'abbreviation', 'code', 'status']);
+        $this->reset(['name', 'name_en', 'abbreviation', 'code', 'status']);
         $this->formErrors = [];
         $this->status = 'pending';
         $this->showAddModal = true;
@@ -66,6 +67,7 @@ new class extends Component {
         try {
             $this->sectionElement = Section::findOrFail($id);
             $this->name = $this->sectionElement->name;
+            $this->name_en = $this->sectionElement->name_en;
             $this->abbreviation = $this->sectionElement->abbreviation;
             $this->code = $this->sectionElement->code;
             $this->status = $this->sectionElement->status;
@@ -156,6 +158,7 @@ new class extends Component {
         try {
             $rules = [
                 'name' => 'required|string|max:255',
+                'name_en' => 'nullable|string|max:255',
                 'abbreviation' => 'required|string|max:50|unique:sections,abbreviation',
                 'code' => 'required|string|max:50|unique:sections,code',
                 'status' => 'required|in:pending,Success,failed',
@@ -165,12 +168,13 @@ new class extends Component {
 
             Section::create([
                 'name' => $validated['name'],
+                'name_en' => $validated['name_en'] ?: null,
                 'abbreviation' => $validated['abbreviation'],
                 'code' => $validated['code'],
                 'status' => $validated['status'],
             ]);
 
-            $this->reset(['name', 'abbreviation', 'code', 'status']);
+            $this->reset(['name', 'name_en', 'abbreviation', 'code', 'status']);
             $this->showAddModal = false;
             $this->loadData();
             $this->showNotification = true;
@@ -191,6 +195,7 @@ new class extends Component {
         try {
             $rules = [
                 'name' => 'required|string|max:255',
+                'name_en' => 'nullable|string|max:255',
                 'abbreviation' => 'required|string|max:50|unique:sections,abbreviation,' . $this->sectionElement->id,
                 'code' => 'required|string|max:50|unique:sections,code,' . $this->sectionElement->id,
                 'status' => 'required|in:pending,Success,failed',
@@ -200,12 +205,13 @@ new class extends Component {
 
             $this->sectionElement->update([
                 'name' => $validated['name'],
+                'name_en' => $validated['name_en'] ?: null,
                 'abbreviation' => $validated['abbreviation'],
                 'code' => $validated['code'],
                 'status' => $validated['status'],
             ]);
 
-            $this->reset(['name', 'abbreviation', 'code', 'status']);
+            $this->reset(['name', 'name_en', 'abbreviation', 'code', 'status']);
             $this->showEditModal = false;
             $this->sectionElement = null;
             $this->loadData();
@@ -349,7 +355,7 @@ new class extends Component {
         $this->sectionElement = null;
         $this->associatedConfigs = [];
         $this->newConfigId = '';
-        $this->reset(['name', 'abbreviation', 'code', 'status']);
+        $this->reset(['name', 'name_en', 'abbreviation', 'code', 'status']);
         $this->formErrors = [];
     }
 
@@ -422,6 +428,11 @@ new class extends Component {
                                         class="mt-2 w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50 transition-all duration-200">
                                 </div>
                                 <div>
+                                    <label class="block text-sm font-medium text-gray-700">Nom en anglais <span class="text-gray-400 font-normal">(relevé)</span></label>
+                                    <input type="text" wire:model="name_en"
+                                        class="mt-2 w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50 transition-all duration-200">
+                                </div>
+                                <div>
                                     <label class="block text-sm font-medium text-gray-700">Abréviation</label>
                                     <input type="text" wire:model="abbreviation" required
                                         class="mt-2 w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50 transition-all duration-200">
@@ -483,6 +494,11 @@ new class extends Component {
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700">Nom</label>
                                     <input type="text" wire:model="name" required
+                                        class="mt-2 w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50 transition-all duration-200">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">Nom en anglais <span class="text-gray-400 font-normal">(relevé)</span></label>
+                                    <input type="text" wire:model="name_en"
                                         class="mt-2 w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50 transition-all duration-200">
                                 </div>
                                 <div>
@@ -591,6 +607,7 @@ new class extends Component {
                         <h3 class="text-xl font-semibold text-gray-800 mb-4">Détails de la section</h3>
                         <div class="space-y-3">
                             <p><span class="font-medium text-gray-700">Nom :</span> {{ $sectionElement->name ?? 'N/A' }}</p>
+                            <p><span class="font-medium text-gray-700">Nom en anglais :</span> {{ $sectionElement->name_en ?: '—' }}</p>
                             <p><span class="font-medium text-gray-700">Abréviation :</span> {{ $sectionElement->abbreviation ?? 'N/A' }}</p>
                             <p><span class="font-medium text-gray-700">Code :</span> {{ $sectionElement->code ?? 'N/A' }}</p>
                             <p><span class="font-medium text-gray-700">Statut :</span>

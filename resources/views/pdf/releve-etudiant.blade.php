@@ -1,4 +1,7 @@
 @php
+    // Les matieres sous chaque UE : l'administration les affiche ou non.
+    $afficherMatieres = $afficherMatieres ?? \App\Services\ReleveService::afficherMatieres();
+
     // Le tableau respire tant que le releve est court et se resserre quand il
     // s'allonge : la largeur ne bouge pas, seule la hauteur des lignes suit.
     // Le cout estime compte les lignes de texte des intitules, la marge de
@@ -10,13 +13,23 @@
         foreach ($session['ues'] as $ue) {
             $nbUe++;
             $lignesTexte += max(1, (int) ceil(mb_strlen((string) $ue['name']) / 54));
+
+            // Les matieres sous l'UE : poids cale sur des releves reels
+            // (le bas du releve ne se resserre pas, le tableau seul paie).
+            if ($afficherMatieres) {
+                foreach ($ue['lignes'] as $l) {
+                    $lignesTexte += 1.9 * max(1, (int) ceil(mb_strlen((string) $l['nom']) / 60));
+                }
+            }
         }
     }
 
     $cout = $lignesTexte + 0.6 * $nbUe + 1.5 * count($sessions);
 
     // 34 est le releve type : au-dela on resserre, en deca on agrandit.
-    $k = max(0.88, min(1.25, 1 - 0.0117 * ($cout - 34)));
+    // Avec les matieres, le tableau peut se serrer davantage : le bas du
+    // releve (recapitulatif, signatures) reste ainsi sur la premiere page.
+    $k = max($afficherMatieres ? 0.7 : 0.88, min(1.25, 1 - 0.0117 * ($cout - 34)));
     $px = fn (float $base) => round($base * $k, 2).'px';
 @endphp
 <!DOCTYPE html>
@@ -61,9 +74,15 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
 .notes-table th.l { text-align: left; }
 .notes-table td { padding: {{ $px(3.5) }} 6px; font-size: {{ $px(8.9) }}; line-height: 1.32; border-bottom: 0.5px solid #e5e5e5; text-align: center; }
 .notes-table td.l { text-align: left; }
+/* Un code d'UE tient sur une ligne : coupe, il doublerait la hauteur. */
+.notes-table td.code { white-space: nowrap; }
 .sem-row td { background: #1a1a1a; color: #fff; font-weight: bold; font-size: {{ $px(9.3) }}; padding: {{ $px(3.8) }} 6px; text-align: left; }
 .ue-row td { background: #e8f5e9; font-weight: bold; border-top: 0.5px solid #c8e6c9; border-bottom: 0.5px solid #c8e6c9; }
 .ue-row td.l { text-align: left; }
+.matiere-row td { color: #333; font-size: {{ $px(8.2) }}; padding-top: {{ $px(1.8) }}; padding-bottom: {{ $px(1.8) }}; line-height: 1.2; }
+.matiere-row td.l { padding-left: 16px; }
+.ok { color: #1a6b1a; }
+.ko { color: #b71c1c; }
 .recap { width: 100%; border-collapse: collapse; margin-top: {{ $px(10) }}; border: 1px solid #1a1a1a; }
 .recap td { padding: {{ $px(5) }} 12px; font-size: 10.5px; }
 .recap .k { background: #f0f0f0; font-weight: bold; width: 60%; }
@@ -85,6 +104,13 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
     $etab = config('etablissement');
     $logo = public_path($etab['logo'] ?? 'images/logo.png');
     $entete = $etab['entete'] ?? [];
+
+    // L'institut de l'etudiant (ISGMM, ISTIM, ISSBM) : celui du departement
+    // de sa filiere. A defaut, l'ecole de la configuration.
+    $section = $section ?? \App\Services\ReleveService::sectionDe($user);
+    $sigleSection = $section?->abbreviation ? ' ('.$section->abbreviation.')' : '';
+    $ecoleFr = $section ? $section->name.$sigleSection : ($etab['ecole_fr'] ?? null);
+    $ecoleEn = $section ? ($section->name_en ?: $section->name).$sigleSection : ($etab['ecole_en'] ?? null);
 
     // Le même logo, délavé et répété, en fond de page.
     $filigrane = \App\Support\Filigrane::planche($logo);
@@ -132,8 +158,8 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
             <div class="ministere">{{ config('etablissement.ministere_fr') }}</div>
             <div class="etoiles">**********</div>
             <div class="institut">{{ $entete['nom_fr'] ?? $etab['nom'] }}</div>
-            @if (filled($etab['ecole_fr'] ?? null))
-                <div class="institut">{{ $etab['ecole_fr'] }}</div>
+            @if (filled($ecoleFr))
+                <div class="institut">{{ $ecoleFr }}</div>
             @endif
             @if (filled($entete['agrement_fr'] ?? null))
                 <div class="agrement">{{ $entete['agrement_fr'] }}</div>
@@ -153,8 +179,8 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
             <div class="ministere">{{ config('etablissement.ministere_en') }}</div>
             <div class="etoiles">**********</div>
             <div class="institut">{{ $entete['nom_en'] ?? '' }}</div>
-            @if (filled($etab['ecole_en'] ?? null))
-                <div class="institut">{{ $etab['ecole_en'] }}</div>
+            @if (filled($ecoleEn))
+                <div class="institut">{{ $ecoleEn }}</div>
             @endif
             @if (filled($entete['agrement_en'] ?? null))
                 <div class="agrement">{{ $entete['agrement_en'] }}</div>
@@ -204,8 +230,8 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
 <table class="notes-table">
     <thead>
         <tr>
-            <th class="l" style="width:9%;">Codes</th>
-            <th class="l" style="width:39%;">Intitulés</th>
+            <th class="l" style="width:11%;">Codes</th>
+            <th class="l" style="width:37%;">Intitulés</th>
             <th style="width:8%;">Crédits</th>
             <th style="width:9%;">Note<span class="en-th">/20</span></th>
             <th style="width:11%;">Crédits acquis<span class="en-th">credits earned</span></th>
@@ -218,7 +244,7 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
         <tr class="sem-row"><td colspan="7">{{ $session['libelle'] ?? $session['titre'] }} — {{ $session['valides'] }}/{{ $session['credits'] }} crédits validés</td></tr>
         @foreach ($session['ues'] as $ue)
             <tr class="ue-row">
-                <td class="l">{{ $ue['code'] ?: 'UE' }}</td>
+                <td class="l code">{{ $ue['code'] ?: 'UE' }}</td>
                 <td class="l">{{ $ue['name'] }}</td>
                 <td>{{ $ue['credits'] }}</td>
                 <td>{{ $ue['moy'] !== null ? number_format($ue['moy'], 2) : '—' }}</td>
@@ -226,6 +252,19 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
                 <td>{{ $ue['session'] }}</td>
                 <td>{{ $ue['cote'] }}</td>
             </tr>
+            @if ($afficherMatieres)
+                @foreach ($ue['lignes'] as $l)
+                    <tr class="matiere-row">
+                        <td class="l code">{{ $l['code'] }}</td>
+                        <td class="l">{{ $l['nom'] }}</td>
+                        <td>{{ $l['credit'] }}</td>
+                        <td class="{{ $l['moy'] !== null ? ($l['moy'] >= 10 ? 'ok' : 'ko') : '' }}">{{ $l['moy'] !== null ? number_format($l['moy'], 2) : '—' }}</td>
+                        <td>{{ $l['credits_valides'] }}</td>
+                        <td>{{ $l['session'] }}</td>
+                        <td>—</td>
+                    </tr>
+                @endforeach
+            @endif
         @endforeach
     @empty
         <tr><td colspan="7" style="text-align:center; color:#888; padding:30px 0;">Aucune note disponible.</td></tr>

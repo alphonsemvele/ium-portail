@@ -12,7 +12,7 @@ class Section extends Model
      *
      * @var array
      */
-    protected $fillable = ['name', 'abbreviation', 'code', 'status'];
+    protected $fillable = ['name', 'name_en', 'abbreviation', 'code', 'status'];
 
     /**
      * Les attributs à caster.
@@ -37,6 +37,12 @@ class Section extends Model
     }
     
     
+    /** Les départements de l'institut, et par eux ses filières. */
+    public function departements()
+    {
+        return $this->hasMany(Departement::class);
+    }
+
      public function user()
     {
         return $this->hasMany(User::class, 'user_id');

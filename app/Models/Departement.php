@@ -12,8 +12,15 @@ class Departement extends Model
         'description',
         'responsable_id',
         'status',
-        'cycle_id'
+        'cycle_id',
+        'section_id',
     ];
+
+    /** L'institut (« section ») dont relèvent le département et ses filières. */
+    public function section()
+    {
+        return $this->belongsTo(Section::class);
+    }
 
     public function responsable()
     {

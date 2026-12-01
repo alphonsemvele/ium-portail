@@ -50,6 +50,11 @@ class Filiere extends Model
 {
     return $this->belongsTo(Departement::class);
 }
+/** La section de la filière est celle de son département. */
+public function getSectionAttribute()
+{
+    return $this->departement?->section;
+}
 public function cours() {
     return $this->hasMany(Cour::class);
 }

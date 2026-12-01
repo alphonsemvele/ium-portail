@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Departement;
 use App\Models\Note;
+use App\Models\Reglage;
+use App\Models\Section;
 use App\Models\User;
 use App\Support\AnneeAcademique;
 
@@ -166,6 +169,27 @@ class ReleveService
             ->unique('id')
             ->sortByDesc(fn ($examen) => [$examen->date, $examen->id])
             ->values();
+    }
+
+    /**
+     * L'institut dont relève l'étudiant : celui du département de sa filière
+     * (ou de la filière de sa spécialité). Le relevé l'imprime en tête.
+     */
+    public static function sectionDe(User $etudiant): ?Section
+    {
+        $departement = $etudiant->filiere?->departement
+            ?? $etudiant->specialite?->filiere?->departement
+            ?? ($etudiant->departement_id ? Departement::find($etudiant->departement_id) : null);
+
+        $section = $departement?->section;
+
+        return $section && $section->status !== 'failed' ? $section : null;
+    }
+
+    /** Le relevé détaille-t-il les matières sous chaque UE ? Choix de l'administration. */
+    public static function afficherMatieres(): bool
+    {
+        return Reglage::actif(Reglage::RELEVE_MATIERES);
     }
 
     /** La session la plus récente : celle qu'un relevé sans précision désigne. */

@@ -3,6 +3,7 @@ use function Laravel\Folio\{name, middleware};
 use Livewire\Volt\Component;
 use App\Models\Departement;
 use App\Models\Cycle;
+use App\Models\Section;
 use App\Models\User;
 use Illuminate\Support\Str;
 
@@ -13,11 +14,13 @@ new class extends Component {
     public $departements = [];
     public $cycles = [];
     public $responsables = [];
+    public $sections = [];
 
     public $nom = '';
     public $description = '';
     public $cycle_id = null;
     public $responsable_id = null;
+    public $section_id = null;
     public $status = 'Success';
 
     public $showCreateModal = false;
@@ -41,13 +44,17 @@ new class extends Component {
 
     public function loadData()
     {
-        $this->departements = Departement::with(['cycle', 'responsable'])
+        $this->departements = Departement::with(['cycle', 'responsable', 'section'])
             ->where('status', '!=', 'failed')
             ->get();
 
         $this->cycles = Cycle::where('status', 'Success')
             ->orderBy('name')
             ->get(['id', 'name']);
+
+        // Les instituts (ISGMM, ISTIM, ISSBM) : le releve imprime celui du departement.
+        $this->sections = Section::where('status', 'Success')->orderBy('abbreviation')
+            ->get(['id', 'name', 'abbreviation']);
 
         // Le personnel vient du portail (voir User::personnelDeLInstitut).
         $this->responsables = User::personnelDeLInstitut()
@@ -70,6 +77,7 @@ new class extends Component {
         $this->description = $this->departementElement->description;
         $this->cycle_id = $this->departementElement->cycle_id;
         $this->responsable_id = $this->departementElement->responsable_id;
+        $this->section_id = $this->departementElement->section_id;
         $this->status = $this->departementElement->status;
 
         $this->showEditModal = true;
@@ -78,7 +86,7 @@ new class extends Component {
 
     public function functionShowDetailsModal($id)
     {
-        $this->departementElement = Departement::with(['cycle', 'responsable'])->findOrFail($id);
+        $this->departementElement = Departement::with(['cycle', 'responsable', 'section'])->findOrFail($id);
         $this->showDetailsModal = true;
     }
 
@@ -107,6 +115,7 @@ new class extends Component {
             'description' => 'nullable|string|max:2000',
             'cycle_id' => 'required|exists:cycles,id',
             'responsable_id' => 'required|exists:users,id',
+            'section_id' => 'nullable|exists:sections,id',
             'status' => 'required|in:pending,Success,completed',
         ];
 
@@ -120,6 +129,7 @@ new class extends Component {
             'description' => $this->description,
             'cycle_id' => $this->cycle_id,
             'responsable_id' => $this->responsable_id,
+            'section_id' => $this->section_id ?: null,
             'status' => $this->status,
         ]);
 
@@ -132,10 +142,17 @@ new class extends Component {
     public function update()
     {
         $rules = [
-            'nom' => 'required|string|max:255|unique:departements,nom,' . $this->departementElement->id,
+            // Un meme intitule existe d'un cycle a l'autre (« Gestion » en
+            // BTS et en Licence) : le nom n'est unique qu'au sein du cycle.
+            'nom' => ['required', 'string', 'max:255',
+                \Illuminate\Validation\Rule::unique('departements', 'nom')
+                    ->ignore($this->departementElement->id)
+                    ->where('cycle_id', $this->cycle_id)
+                    ->where(fn ($q) => $q->where('status', '!=', 'failed'))],
             'description' => 'nullable|string|max:2000',
             'cycle_id' => 'required|exists:cycles,id',
             'responsable_id' => 'required|exists:users,id',
+            'section_id' => 'nullable|exists:sections,id',
             'status' => 'required|in:pending,Success,completed',
         ];
 
@@ -146,6 +163,7 @@ new class extends Component {
             'description' => $this->description,
             'cycle_id' => $this->cycle_id,
             'responsable_id' => $this->responsable_id,
+            'section_id' => $this->section_id ?: null,
             'status' => $this->status,
         ]);
 
@@ -198,6 +216,7 @@ new class extends Component {
         $this->description = '';
         $this->cycle_id = null;
         $this->responsable_id = null;
+        $this->section_id = null;
         $this->status = 'Success';
         $this->formErrors = [];
     }
@@ -274,6 +293,17 @@ new class extends Component {
                         </div>
 
                         <div>
+                            <label class="block text-sm font-medium text-gray-700">Section (institut)</label>
+                            <select wire:model="section_id" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <option value="">Aucune section</option>
+                                @foreach ($sections as $section)
+                                    <option value="{{ $section->id }}">{{ $section->abbreviation }} — {{ $section->name }}</option>
+                                @endforeach
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">Ses filières en relèvent ; le relevé de notes l'imprime en tête.</p>
+                        </div>
+
+                        <div>
                             <label class="block text-sm font-medium text-gray-700">Responsable *</label>
                             <select wire:model="responsable_id" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                                 <option value="">Sélectionner un responsable</option>
@@ -315,6 +345,7 @@ new class extends Component {
                 <div class="space-y-4">
                     <p><strong>Code :</strong> {{ $departementElement->code }}</p>
                     <p><strong>Cycle :</strong> {{ $departementElement->cycle?->name ?? 'Non rattaché' }}</p>
+                    <p><strong>Section :</strong> {{ $departementElement->section ? $departementElement->section->abbreviation.' — '.$departementElement->section->name : 'Aucune' }}</p>
                     <p><strong>Description :</strong> {{ $departementElement->description ?? '—' }}</p>
                     <p><strong>Responsable :</strong> {{ $departementElement->responsable?->name ?? 'Aucun' }}</p>
                     <p><strong>Statut :</strong> 
@@ -388,6 +419,7 @@ new class extends Component {
                         <tr class="bg-gray-100 rounded-lg">
                             <th class="p-4 text-sm font-medium text-gray-600">Nom</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Code</th>
+                            <th class="p-4 text-sm font-medium text-gray-600">Section</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Cycle</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Responsable</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Statut</th>
@@ -399,6 +431,13 @@ new class extends Component {
                             <tr class="bg-gray-50 rounded-lg hover:bg-gray-100 transition duration-200">
                                 <td class="p-4 font-medium">{{ $dep->nom }}</td>
                                 <td class="p-4">{{ $dep->code }}</td>
+                                <td class="p-4">
+                                    @if ($dep->section)
+                                        <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700" title="{{ $dep->section->name }}">{{ $dep->section->abbreviation }}</span>
+                                    @else
+                                        <span class="text-gray-400">—</span>
+                                    @endif
+                                </td>
                                 <td class="p-4">{{ $dep->cycle?->name ?? '—' }}</td>
                                 <td class="p-4">{{ $dep->responsable?->name ?? '—' }}</td>
                                 <td class="p-4">
