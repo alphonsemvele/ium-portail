@@ -178,7 +178,7 @@ new class extends Component {
             $this->showAddModal = false;
             $this->loadData();
             $this->showNotification = true;
-            $this->notificationMessage = 'Section ajoutée avec succès !';
+            $this->notificationMessage = 'Institut ajouté avec succès !';
             $this->notificationType = 'success';
             $this->dispatch('auto-hide-notification');
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -216,7 +216,7 @@ new class extends Component {
             $this->sectionElement = null;
             $this->loadData();
             $this->showNotification = true;
-            $this->notificationMessage = 'Section mise à jour avec succès !';
+            $this->notificationMessage = 'Institut mis à jour avec succès !';
             $this->notificationType = 'success';
             $this->dispatch('auto-hide-notification');
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -235,7 +235,7 @@ new class extends Component {
             $this->showActivateModal = false;
             $this->loadData();
             $this->showNotification = true;
-            $this->notificationMessage = 'Section activée avec succès !';
+            $this->notificationMessage = 'Institut activé avec succès !';
             $this->notificationType = 'success';
             $this->dispatch('auto-hide-notification');
         } catch (\Exception $e) {
@@ -251,7 +251,7 @@ new class extends Component {
             $this->showDeactivateModal = false;
             $this->loadData();
             $this->showNotification = true;
-            $this->notificationMessage = 'Section désactivée avec succès !';
+            $this->notificationMessage = 'Institut désactivé avec succès !';
             $this->notificationType = 'success';
             $this->dispatch('auto-hide-notification');
         } catch (\Exception $e) {
@@ -267,7 +267,7 @@ new class extends Component {
             $this->showDeleteModal = false;
             $this->loadData();
             $this->showNotification = true;
-            $this->notificationMessage = 'Section marquée comme échouée avec succès !';
+            $this->notificationMessage = 'Institut supprimé avec succès !';
             $this->notificationType = 'success';
             $this->dispatch('auto-hide-notification');
         } catch (\Exception $e) {
@@ -371,11 +371,11 @@ new class extends Component {
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-8">
                 <div>
-                    <h1 class="text-3xl font-bold text-gray-800">Sections</h1>
-                    <p class="text-gray-500">Gérez les sections de l'institution</p>
+                    <h1 class="text-3xl font-bold text-gray-800">Instituts</h1>
+                    <p class="text-gray-500">Les instituts de l'IUM (ISGMM, ISTIM, ISSBM) : chaque département en relève, avec ses filières et ses spécialités</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button wire:click="functionShowAddModal" class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">Ajouter une section</button>
+                    <button wire:click="functionShowAddModal" class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">Ajouter un institut</button>
                 </div>
             </div>
 
@@ -405,7 +405,7 @@ new class extends Component {
                         class="bg-white rounded-2xl p-8 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all duration-300 ease-in-out scale-100 hover:scale-[1.02]">
                         <h2
                             class="text-3xl font-bold text-gray-800 mb-6 bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                            Ajouter une Section</h2>
+                            Ajouter un institut</h2>
 
                         @if (!empty($formErrors))
                             <div class="mb-4 p-4 bg-red-100 text-red-700 rounded-xl border-l-4 border-red-500">
@@ -474,7 +474,7 @@ new class extends Component {
                         class="bg-white rounded-2xl p-8 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all duration-300 ease-in-out scale-100 hover:scale-[1.02]">
                         <h2
                             class="text-3xl font-bold text-gray-800 mb-6 bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                            Modifier une Section</h2>
+                            Modifier un institut</h2>
 
                         @if (!empty($formErrors))
                             <div class="mb-4 p-4 bg-red-100 text-red-700 rounded-xl border-l-4 border-red-500">
@@ -541,7 +541,7 @@ new class extends Component {
                 <div class="fixed inset-0 bg-gray-900 bg-opacity-60 flex items-center justify-center z-50">
                     <div
                         class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all duration-300 ease-in-out">
-                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Activer la section</h3>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Activer l'institut</h3>
                         <p class="mb-4 text-gray-600">Voulez-vous activer {{ $sectionElement->name ?? 'N/A' }} ?</p>
                         <div class="flex justify-end space-x-4">
                             <button wire:click="activateSection({{ $sectionElement->id }})"
@@ -562,7 +562,7 @@ new class extends Component {
                 <div class="fixed inset-0 bg-gray-900 bg-opacity-60 flex items-center justify-center z-50">
                     <div
                         class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all duration-300 ease-in-out">
-                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Désactiver la section</h3>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Désactiver l'institut</h3>
                         <p class="mb-4 text-gray-600">Voulez-vous désactiver {{ $sectionElement->name ?? 'N/A' }} ?</p>
                         <div class="flex justify-end space-x-4">
                             <button wire:click="deactivateSection({{ $sectionElement->id }})"
@@ -583,7 +583,7 @@ new class extends Component {
                 <div class="fixed inset-0 bg-gray-900 bg-opacity-60 flex items-center justify-center z-50">
                     <div
                         class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all duration-300 ease-in-out">
-                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Supprimer la section</h3>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Supprimer l'institut</h3>
                         <p class="mb-4 text-gray-600">Voulez-vous marquer {{ $sectionElement->name ?? 'N/A' }} comme échouée ?</p>
                         <div class="flex justify-end space-x-4">
                             <button wire:click="deleteSection({{ $sectionElement->id }})"
@@ -604,7 +604,7 @@ new class extends Component {
                 <div class="fixed inset-0 bg-gray-900 bg-opacity-60 flex items-center justify-center z-50">
                     <div
                         class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all duration-300 ease-in-out">
-                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Détails de la section</h3>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Détails de l'institut</h3>
                         <div class="space-y-3">
                             <p><span class="font-medium text-gray-700">Nom :</span> {{ $sectionElement->name ?? 'N/A' }}</p>
                             <p><span class="font-medium text-gray-700">Nom en anglais :</span> {{ $sectionElement->name_en ?: '—' }}</p>
@@ -754,7 +754,7 @@ new class extends Component {
 
             <!-- Liste des Sections -->
             <div class="bg-white rounded-xl shadow p-4 sm:p-5">
-                <h2 class="text-base font-semibold text-gray-800 mb-3">Liste des Sections</h2>
+                <h2 class="text-base font-semibold text-gray-800 mb-3">Liste des instituts</h2>
                 @if(count($sections) > 0)
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-separate border-spacing-y-2">
@@ -796,7 +796,7 @@ new class extends Component {
                         </table>
                     </div>
                 @else
-                    <p class="text-center text-gray-500">Aucune section trouvée.</p>
+                    <p class="text-center text-gray-500">Aucun institut trouvé.</p>
                 @endif
             </div>
         </div>

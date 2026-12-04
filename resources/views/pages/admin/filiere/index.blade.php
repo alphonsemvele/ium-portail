@@ -46,7 +46,7 @@ new class extends Component {
 
     public function loadData()
     {
-        $this->filieres = Filiere::with(['departement.cycle', 'specialites'])
+        $this->filieres = Filiere::with(['departement.cycle', 'departement.section', 'specialites'])
             ->where('status', '!=', 'failed')
             ->get();
 
@@ -102,7 +102,7 @@ new class extends Component {
 
     public function functionShowDetailsModal($id)
     {
-        $this->filiereElement = Filiere::with(['departement.cycle', 'specialites'])->findOrFail($id);
+        $this->filiereElement = Filiere::with(['departement.cycle', 'departement.section', 'specialites'])->findOrFail($id);
         $this->showDetailsModal = true;
     }
 
@@ -380,6 +380,7 @@ new class extends Component {
                             @endif
                         </div>
 
+
                         <!-- Statut -->
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
@@ -425,6 +426,10 @@ new class extends Component {
                     <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                         <span class="font-semibold text-gray-600 w-40">Département</span>
                         <span>{{ $filiereElement->departement?->nom ?? 'Non rattaché' }}</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                        <span class="font-semibold text-gray-600 w-40">Institut</span>
+                        <span>{{ $filiereElement->section ? $filiereElement->section->abbreviation.' — '.$filiereElement->section->name : 'Aucun' }}</span>
                     </div>
                     <div class="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
                         <span class="font-semibold text-gray-600 w-40">Description</span>
@@ -537,6 +542,7 @@ new class extends Component {
                             <th class="p-4 text-sm font-medium text-gray-600">Code</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Cycle</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Département</th>
+                            <th class="p-4 text-sm font-medium text-gray-600">Institut</th>
                             <th class="p-4 text-sm font-medium text-gray-600 text-center">Spécialités</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Statut</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Actions</th>
@@ -565,6 +571,13 @@ new class extends Component {
                                     </span>
                                 </td>
                                 <td class="p-4 text-gray-600">{{ $fil->departement?->nom ?? '—' }}</td>
+                                <td class="p-4">
+                                    @if ($fil->section)
+                                        <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700" title="{{ $fil->section->name }}">{{ $fil->section->abbreviation }}</span>
+                                    @else
+                                        <span class="text-gray-400">—</span>
+                                    @endif
+                                </td>
                                 <td class="p-4 text-center">{{ $specialitesCount[$fil->id] ?? 0 }}</td>
                                 <td class="p-4">
                                     @if ($fil->status === 'pending')

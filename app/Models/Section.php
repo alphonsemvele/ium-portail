@@ -37,10 +37,16 @@ class Section extends Model
     }
     
     
-    /** Les départements de l'institut, et par eux ses filières. */
+    /** Les départements de l'institut. */
     public function departements()
     {
         return $this->hasMany(Departement::class);
+    }
+
+    /** Les filières de l'institut, par ses départements. */
+    public function filieres()
+    {
+        return $this->hasManyThrough(Filiere::class, Departement::class);
     }
 
      public function user()

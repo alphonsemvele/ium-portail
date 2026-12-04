@@ -293,14 +293,14 @@ new class extends Component {
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700">Section (institut)</label>
+                            <label class="block text-sm font-medium text-gray-700">Institut</label>
                             <select wire:model="section_id" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                <option value="">Aucune section</option>
+                                <option value="">Aucun institut</option>
                                 @foreach ($sections as $section)
                                     <option value="{{ $section->id }}">{{ $section->abbreviation }} — {{ $section->name }}</option>
                                 @endforeach
                             </select>
-                            <p class="mt-1 text-xs text-gray-500">Ses filières en relèvent ; le relevé de notes l'imprime en tête.</p>
+                            <p class="mt-1 text-xs text-gray-500">Il coiffe tout le département : filières, spécialités, étudiants. Le relevé de notes l’imprime en tête.</p>
                         </div>
 
                         <div>
@@ -345,7 +345,7 @@ new class extends Component {
                 <div class="space-y-4">
                     <p><strong>Code :</strong> {{ $departementElement->code }}</p>
                     <p><strong>Cycle :</strong> {{ $departementElement->cycle?->name ?? 'Non rattaché' }}</p>
-                    <p><strong>Section :</strong> {{ $departementElement->section ? $departementElement->section->abbreviation.' — '.$departementElement->section->name : 'Aucune' }}</p>
+                    <p><strong>Institut :</strong> {{ $departementElement->section ? $departementElement->section->abbreviation.' — '.$departementElement->section->name : 'Aucun' }}</p>
                     <p><strong>Description :</strong> {{ $departementElement->description ?? '—' }}</p>
                     <p><strong>Responsable :</strong> {{ $departementElement->responsable?->name ?? 'Aucun' }}</p>
                     <p><strong>Statut :</strong> 
@@ -419,7 +419,7 @@ new class extends Component {
                         <tr class="bg-gray-100 rounded-lg">
                             <th class="p-4 text-sm font-medium text-gray-600">Nom</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Code</th>
-                            <th class="p-4 text-sm font-medium text-gray-600">Section</th>
+                            <th class="p-4 text-sm font-medium text-gray-600">Institut</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Cycle</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Responsable</th>
                             <th class="p-4 text-sm font-medium text-gray-600">Statut</th>

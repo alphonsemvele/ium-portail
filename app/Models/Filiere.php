@@ -50,7 +50,10 @@ class Filiere extends Model
 {
     return $this->belongsTo(Departement::class);
 }
-/** La section de la filière est celle de son département. */
+/**
+ * L'institut (ISGMM, ISTIM, ISSBM) de la filière : celui de son
+ * département, qui coiffe tout ce qui est en dessous.
+ */
 public function getSectionAttribute()
 {
     return $this->departement?->section;

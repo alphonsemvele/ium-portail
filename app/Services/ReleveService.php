@@ -173,12 +173,15 @@ class ReleveService
 
     /**
      * L'institut dont relève l'étudiant : celui du département de sa filière
-     * (ou de la filière de sa spécialité). Le relevé l'imprime en tête.
+     * (ou de la filière de sa spécialité). L'institut est porté par le
+     * département et coiffe tout ce qui est en dessous. Le relevé
+     * l'imprime en tête.
      */
     public static function sectionDe(User $etudiant): ?Section
     {
-        $departement = $etudiant->filiere?->departement
-            ?? $etudiant->specialite?->filiere?->departement
+        $filiere = $etudiant->filiere ?? $etudiant->specialite?->filiere;
+
+        $departement = $filiere?->departement
             ?? ($etudiant->departement_id ? Departement::find($etudiant->departement_id) : null);
 
         $section = $departement?->section;

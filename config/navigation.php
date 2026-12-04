@@ -73,7 +73,7 @@ return [
 
         ['groupe' => 'Infrastructure & administration', 'liens' => [
             ['titre' => 'Salles', 'lien' => '/admin/salle', 'icone' => 'salle'],
-            ['titre' => 'Sections', 'lien' => '/admin/section', 'icone' => 'sections'],
+            ['titre' => 'Instituts', 'lien' => '/admin/section', 'icone' => 'sections'],
             ['titre' => 'Paramètres', 'lien' => '/admin/configuration', 'icone' => 'etiquette'],
             ['titre' => 'Finances', 'lien' => '/admin/finance', 'icone' => 'argent'],
         ]],
