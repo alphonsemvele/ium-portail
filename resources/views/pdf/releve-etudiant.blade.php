@@ -247,7 +247,7 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
                 <td class="l code">{{ $ue['code'] ?: 'UE' }}</td>
                 <td class="l">{{ $ue['name'] }}</td>
                 <td>{{ $ue['credits'] }}</td>
-                <td>{{ $ue['moy'] !== null ? number_format($ue['moy'], 2) : '—' }}</td>
+                <td>{{ $ue['moy'] !== null ? number_format($ue['moy'], 2, ',', ' ') : '—' }}</td>
                 <td>{{ $ue['credits_valides'] }}</td>
                 <td>{{ $ue['session'] }}</td>
                 <td>{{ $ue['cote'] }}</td>
@@ -258,7 +258,7 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
                         <td class="l code">{{ $l['code'] }}</td>
                         <td class="l">{{ $l['nom'] }}</td>
                         <td>{{ $l['credit'] }}</td>
-                        <td class="{{ $l['moy'] !== null ? ($l['moy'] >= 10 ? 'ok' : 'ko') : '' }}">{{ $l['moy'] !== null ? number_format($l['moy'], 2) : '—' }}</td>
+                        <td class="{{ $l['moy'] !== null ? ($l['moy'] >= 10 ? 'ok' : 'ko') : '' }}">{{ $l['moy'] !== null ? number_format($l['moy'], 2, ',', ' ') : '—' }}</td>
                         <td>{{ $l['credits_valides'] }}</td>
                         <td>{{ $l['session'] }}</td>
                         <td>—</td>
@@ -316,7 +316,7 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
 <table class="recap">
     <tr>
         <td class="k">Moyenne générale pondérée (MGP) /20</td>
-        <td class="v">{{ $globalStats['moy'] !== null ? number_format($globalStats['moy'], 2) . ' / 20' : '—' }}</td>
+        <td class="v">{{ $globalStats['moy'] !== null ? number_format($globalStats['moy'], 2, ',', ' ') . ' / 20' : '—' }}</td>
     </tr>
     <tr>
         <td class="k">Total des crédits sur {{ $creditsReference }}</td>
