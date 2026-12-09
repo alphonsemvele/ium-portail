@@ -134,7 +134,9 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
     $ordre = str_pad((string) ((($user->id ?? 0) * 7919 + 1234) % 9973), 4, '0', STR_PAD_LEFT);
     // Le sigle tient en un mot dans une reference : « IUM NDAZOA » y entre en « IUM ».
     $sigleCourt = strtok((string) ($etab['sigle'] ?? 'IUM'), ' ') ?: 'IUM';
-    $reference = 'N° '.$ordre.'/DG/'.$sigleCourt.'/'.str_replace('/', '-', (string) $anneeReleve);
+    // Reference : numero d'ordre, puis le circuit de delivrance du document
+    // (IUM / R / DACC / CD).
+    $reference = 'N° '.$ordre.'/'.$sigleCourt.'/R/DACC/CD';
 
     $joindre = collect([
         filled($etab['telephone'] ?? null)
@@ -315,7 +317,11 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
 
 <table class="recap">
     <tr>
-        <td class="k">Moyenne générale pondérée (MGP) /20</td>
+        <td class="k">Moyenne générale pondérée (MGP) /4</td>
+        <td class="v">{{ $globalStats['moy'] !== null ? number_format($globalStats['moy'] * 4 / 20, 2, ',', ' ') . ' / 4' : '—' }}</td>
+    </tr>
+    <tr>
+        <td class="k">Moyenne générale /20</td>
         <td class="v">{{ $globalStats['moy'] !== null ? number_format($globalStats['moy'], 2, ',', ' ') . ' / 20' : '—' }}</td>
     </tr>
     <tr>
@@ -334,8 +340,8 @@ body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1a1
 
 <table class="sig">
     <tr>
-        <td>Le Chef de Département<div class="sig-espace"></div><div class="sig-line"></div></td>
-        <td>Le Chef d'établissement<div class="sig-espace"></div><div class="sig-line"></div></td>
+        <td>Le Chef de Département<div class="sig-espace"></div></td>
+        <td>Le Chef d'établissement<div class="sig-espace"></div></td>
     </tr>
 </table>
 
