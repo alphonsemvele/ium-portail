@@ -32,8 +32,12 @@ class ReleveService
 
             $examFinal = ($note->rattrapage !== null && $note->rattrapage > ($note->exam ?? 0))
                 ? $note->rattrapage : $note->exam;
+            // Pondération officielle : CC 0,4 / Examen 0,6 (par cours si défini,
+            // sinon le défaut), identique à la saisie des notes.
+            $wCc = (float) ($cours->credit_cc ?? 0.4);
+            $wExam = (float) ($cours->credit_exam ?? 0.6);
             $moy = ($note->cc !== null && $examFinal !== null)
-                ? round(0.3 * $note->cc + 0.7 * $examFinal, 2)
+                ? round($wCc * $note->cc + $wExam * $examFinal, 2)
                 : ($note->valeur !== null ? (float) $note->valeur : null);
 
             $credit = (int) ($cours->credit ?? 0);

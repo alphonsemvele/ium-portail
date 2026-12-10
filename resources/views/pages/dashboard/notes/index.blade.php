@@ -32,7 +32,7 @@ new class extends Component {
                 ? $note->rattrapage : $note->exam;
 
             $moy = ($note->cc !== null && $examFinal !== null)
-                ? round(0.3 * $note->cc + 0.7 * $examFinal, 2)
+                ? round((float) ($cours->credit_cc ?? 0.4) * $note->cc + (float) ($cours->credit_exam ?? 0.6) * $examFinal, 2)
                 : ($note->valeur !== null ? (float) $note->valeur : null);
 
             $credit  = (int) ($cours->credit ?? 0);

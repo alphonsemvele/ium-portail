@@ -216,15 +216,20 @@ new class extends Component {
                     // CC ne change jamais — on ne touche pas au CC
                     $cc = $note?->cc;
 
+                    // Pondération officielle : CC 0,4 / Examen 0,6 (par cours si
+                    // défini, sinon le défaut), identique à la saisie des notes.
+                    $wCc = (float) ($cours->credit_cc ?? 0.4);
+                    $wExam = (float) ($cours->credit_exam ?? 0.6);
+
                     if ($modeApres && $rattrapage !== null) {
                         // Mode après rattrapage : rattrapage remplace uniquement l'Exam
                         $exam = $rattrapage;
-                        $moy  = ($cc !== null) ? round(0.3 * $cc + 0.7 * $rattrapage, 2) : null;
+                        $moy  = ($cc !== null) ? round($wCc * $cc + $wExam * $rattrapage, 2) : null;
                     } else {
-                        // Mode avant rattrapage : formule normale 0.3×CC + 0.7×Exam
+                        // Mode avant rattrapage : formule normale 0,4×CC + 0,6×Exam
                         $exam = $note?->exam;
                         $moy  = ($cc !== null && $exam !== null)
-                            ? round(0.3 * $cc + 0.7 * $exam, 2)
+                            ? round($wCc * $cc + $wExam * $exam, 2)
                             : null;
                     }
 
@@ -932,9 +937,9 @@ new class extends Component {
                             @endif
                             <span class="ml-auto italic text-gray-400">
                                 @if ($mode === 'avant')
-                                    Formule : 0.3 × CC + 0.7 × Exam — Moy. pondérée par crédits
+                                    Formule : 0,4 × CC + 0,6 × Exam — Moy. pondérée par crédits
                                 @else
-                                    Formule : 0.3 × CC + 0.7 × Rattrapage — CC inchangé
+                                    Formule : 0,4 × CC + 0,6 × Rattrapage — CC inchangé
                                 @endif
                             </span>
                         </div>

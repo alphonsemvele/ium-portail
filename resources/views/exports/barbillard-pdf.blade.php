@@ -196,7 +196,7 @@ table.main td {
                 @if (($modeApres ?? false))
                     <span style="background:#dc2626;color:#fff;font-size:6.5pt;font-weight:bold;padding:1px 5px;">APRÈS RATTRAPAGE</span>
                 @else
-                    Formule : Moy = 0.3 × CC &nbsp;+&nbsp; 0.7 × Exam &nbsp;·&nbsp; Pondération par crédits UE
+                    Formule : Moy = 0,4 × CC &nbsp;+&nbsp; 0,6 × Exam &nbsp;·&nbsp; Pondération par crédits UE
                 @endif
             </div>
         </div>
