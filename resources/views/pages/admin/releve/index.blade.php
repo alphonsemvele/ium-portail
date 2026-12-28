@@ -34,9 +34,17 @@ new class extends Component {
     // Les matieres sous chaque UE, sur tous les releves : etudiant comme admin.
     public bool $afficherMatieres = false;
 
+    // Poids du controle continu, en pourcentage (l'examen prend le complement).
+    // Un seul reglage pour tout l'etablissement, au lieu de le changer partout.
+    public int $ponderationCc = \App\Models\Reglage::PONDERATION_CC_DEFAUT;
+
+    // Passe a vrai juste apres un enregistrement, pour le « ✓ Enregistré ».
+    public bool $ponderationSauvee = false;
+
     public function mount()
     {
         $this->afficherMatieres = \App\Services\ReleveService::afficherMatieres();
+        $this->ponderationCc = (int) round(\App\Models\Reglage::ponderationCc() * 100);
         $this->cycles       = Cycle::orderBy('name')->get();
         $this->examens      = collect();
         $this->departements = collect();
@@ -132,6 +140,23 @@ new class extends Component {
     {
         $this->afficherMatieres = ! $this->afficherMatieres;
         \App\Models\Reglage::fixer(\App\Models\Reglage::RELEVE_MATIERES, $this->afficherMatieres);
+    }
+
+    // Tant qu'on retouche le champ, on retire la confirmation precedente.
+    public function updatedPonderationCc(): void
+    {
+        $this->ponderationSauvee = false;
+    }
+
+    /**
+     * Enregistre la pondération CC / Examen pour tout l'établissement.
+     * On la borne à 0–100 : l'examen est toujours le complément.
+     */
+    public function enregistrerPonderation(): void
+    {
+        $this->ponderationCc = max(0, min(100, (int) $this->ponderationCc));
+        \App\Models\Reglage::fixer(\App\Models\Reglage::PONDERATION_CC, $this->ponderationCc);
+        $this->ponderationSauvee = true;
     }
 
     // ── Export PDF ────────────────────────────────────────────────────────────
@@ -349,6 +374,73 @@ new class extends Component {
                         </span>
                     </span>
                 </button>
+            </div>
+        </div>
+
+        {{-- ─── Pondération du calcul (CC / Examen) ─── --}}
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+            <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wide mb-1 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M9 7h6m-6 4h6m-6 4h6M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/>
+                </svg>
+                Pondération de la moyenne
+            </p>
+            <p class="text-xs text-gray-500 mb-4">
+                Le poids du contrôle continu et de l'examen, pour tout l'établissement.
+                Un cours qui définit sa propre pondération garde la sienne.
+            </p>
+
+            <div class="flex flex-wrap items-end gap-5">
+                {{-- Contrôle continu --}}
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Contrôle continu (CC)</label>
+                    <div class="relative w-32">
+                        <input type="number" min="0" max="100" step="1"
+                            wire:model.live="ponderationCc"
+                            class="w-full pr-8 pl-3 py-2 text-sm font-semibold text-gray-800 border border-gray-200 rounded-lg
+                                   focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400"/>
+                        <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 text-sm">%</span>
+                    </div>
+                </div>
+
+                <span class="pb-2 text-gray-300 text-lg font-light">+</span>
+
+                {{-- Examen : complément, non modifiable --}}
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Examen</label>
+                    <div class="relative w-32">
+                        <input type="text" readonly tabindex="-1"
+                            value="{{ max(0, 100 - (int) $ponderationCc) }}"
+                            class="w-full pr-8 pl-3 py-2 text-sm font-semibold text-gray-500 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed"/>
+                        <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 text-sm">%</span>
+                    </div>
+                </div>
+
+                <span class="pb-2 text-gray-300 text-sm">=</span>
+                <span class="pb-2 text-sm font-semibold {{ (int) $ponderationCc >= 0 && (int) $ponderationCc <= 100 ? 'text-emerald-600' : 'text-red-500' }}">
+                    100 %
+                </span>
+
+                {{-- Enregistrer --}}
+                <div class="pb-0.5 flex items-center gap-3">
+                    <button type="button" wire:click="enregistrerPonderation"
+                        class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white
+                               text-xs font-semibold py-2.5 px-4 rounded-lg transition shadow-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        Enregistrer
+                    </button>
+                    @if ($ponderationSauvee)
+                        <span class="text-xs font-medium text-emerald-600 flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            Enregistré — appliqué à tous les relevés
+                        </span>
+                    @endif
+                </div>
             </div>
         </div>
 

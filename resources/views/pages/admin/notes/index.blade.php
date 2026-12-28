@@ -273,7 +273,7 @@ new class extends Component {
         $cc   = $this->notes[$etudiant_id]['cc']   ?? null;
         $exam = $this->notes[$etudiant_id]['exam'] ?? null;
         if ($cc === null || $cc === '' || $exam === null || $exam === '') return null;
-        return round((float) $cc * 0.4 + (float) $exam * 0.6, 2);
+        return round((float) $cc * \App\Models\Reglage::ponderationCc() + (float) $exam * \App\Models\Reglage::ponderationExam(), 2);
     }
 
     public function getStatut($moyenne): string

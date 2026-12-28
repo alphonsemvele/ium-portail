@@ -71,8 +71,8 @@ new class extends Component {
         $cc   = (float) ($this->notes[$etudiantId]['cc']   ?? 0);
         $exam = (float) ($this->notes[$etudiantId]['exam'] ?? 0);
 
-        $creditCc   = (float) ($this->cours->credit_cc   ?? 0.4);
-        $creditExam = (float) ($this->cours->credit_exam ?? 0.6);
+        $creditCc   = (float) ($this->cours->credit_cc   ?? \App\Models\Reglage::ponderationCc());
+        $creditExam = (float) ($this->cours->credit_exam ?? \App\Models\Reglage::ponderationExam());
 
         return round(($cc * $creditCc) + ($exam * $creditExam), 2);
     }

@@ -24,6 +24,11 @@ class ReleveService
         }
         $notes = $notesQuery->get();
 
+        // Pondération par défaut de l'établissement (réglage admin), lue une
+        // seule fois : un cours qui porte la sienne garde la main.
+        $defCc = Reglage::ponderationCc();
+        $defExam = Reglage::ponderationExam();
+
         $sessions = [];
 
         foreach ($notes as $note) {
@@ -32,10 +37,10 @@ class ReleveService
 
             $examFinal = ($note->rattrapage !== null && $note->rattrapage > ($note->exam ?? 0))
                 ? $note->rattrapage : $note->exam;
-            // Pondération officielle : CC 0,4 / Examen 0,6 (par cours si défini,
-            // sinon le défaut), identique à la saisie des notes.
-            $wCc = (float) ($cours->credit_cc ?? 0.4);
-            $wExam = (float) ($cours->credit_exam ?? 0.6);
+            // Pondération (par cours si définie, sinon le défaut de
+            // l'établissement), identique à la saisie des notes.
+            $wCc = (float) ($cours->credit_cc ?? $defCc);
+            $wExam = (float) ($cours->credit_exam ?? $defExam);
             $moy = ($note->cc !== null && $examFinal !== null)
                 ? round($wCc * $note->cc + $wExam * $examFinal, 2)
                 : ($note->valeur !== null ? (float) $note->valeur : null);
