@@ -1,6 +1,7 @@
 <?php
 use function Laravel\Folio\{name, middleware};
 use Livewire\Volt\Component;
+use Livewire\WithFileUploads;
 use App\Models\Cycle;
 use App\Models\Departement;
 use App\Models\Filiere;
@@ -10,11 +11,17 @@ use App\Models\Cour;
 use App\Models\Examen;
 use App\Models\Note;
 use App\Models\User;
+use App\Services\ClasseurNotes;
 
 name('admin.notes.index');
 middleware(['auth', 'verified']);
 
 new class extends Component {
+    use WithFileUploads;
+
+    // Fichier Excel déposé pour import, et le bilan du dernier import.
+    public $fichierImport;
+    public ?array $resultatImport = null;
 
     // ── Filtres ───────────────────────────────────────────────────────────────
     public $cycle_id       = null;
@@ -214,6 +221,58 @@ new class extends Component {
                 'cc'   => $note?->cc   ?? null,
                 'exam' => $note?->exam ?? null,
             ];
+        }
+    }
+
+    // ── Excel : modèle à distribuer & import ──────────────────────────────────
+
+    /** Télécharge le modèle Excel du cours + examen sélectionnés. */
+    public function telechargerModele()
+    {
+        if (! $this->cours_id || ! $this->examen_id) {
+            $this->notify('Choisissez d’abord un cours et un examen.', 'error');
+
+            return null;
+        }
+
+        return ClasseurNotes::telecharger(
+            Examen::findOrFail($this->examen_id),
+            Cour::findOrFail($this->cours_id),
+        );
+    }
+
+    /** Importe le classeur rempli et enregistre les notes du cours sélectionné. */
+    public function importerNotes(): void
+    {
+        if (! $this->cours_id || ! $this->examen_id) {
+            $this->notify('Choisissez d’abord un cours et un examen.', 'error');
+
+            return;
+        }
+
+        $this->validate(
+            ['fichierImport' => 'required|file|mimes:xlsx,xls|max:5120'],
+            [
+                'fichierImport.required' => 'Choisissez d’abord un fichier Excel.',
+                'fichierImport.mimes'    => 'Le fichier doit être un classeur Excel (.xlsx).',
+                'fichierImport.max'      => 'Fichier trop volumineux (5 Mo maximum).',
+            ]
+        );
+
+        $this->resultatImport = ClasseurNotes::importer(
+            Examen::findOrFail($this->examen_id),
+            Cour::findOrFail($this->cours_id),
+            $this->fichierImport->getRealPath(),
+            (int) auth()->id(),
+        );
+
+        $this->reset('fichierImport');
+        $this->chargerEtudiantsEtNotes();
+
+        if ($this->resultatImport['hors_cours'] ?? false) {
+            $this->notify('Ce fichier correspond à un autre cours ou examen. Rien n’a été importé.', 'error');
+        } else {
+            $this->notify($this->resultatImport['importees'].' note(s) importée(s).', 'success');
         }
     }
 
@@ -472,6 +531,77 @@ new class extends Component {
             <span class="bg-white border border-indigo-200 text-indigo-600 text-xs px-2.5 py-1 rounded-full font-medium">
                 {{ $examenActif?->titre ?? '—' }}
             </span>
+        </div>
+
+        {{-- ─── Excel : modèle à distribuer & import ─── --}}
+        <div class="bg-white rounded-2xl shadow p-4 sm:p-5 mb-6 border border-emerald-100">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-800 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Saisie par fichier Excel
+                    </h2>
+                    <p class="text-sm text-gray-500 mt-1">
+                        Téléchargez le modèle (étudiants de ce cours déjà listés), distribuez-le à l'enseignant,
+                        puis réimportez-le pour enregistrer les notes.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" wire:click="telechargerModele"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        Télécharger le modèle Excel
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <label class="inline-flex items-center gap-2 px-3 py-2.5 bg-white border border-gray-300 rounded-xl text-sm text-gray-600 cursor-pointer hover:bg-gray-50 transition">
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
+                            </svg>
+                            <span wire:loading.remove wire:target="fichierImport">
+                                {{ $fichierImport ? $fichierImport->getClientOriginalName() : 'Choisir un fichier…' }}
+                            </span>
+                            <span wire:loading wire:target="fichierImport">Chargement…</span>
+                            <input type="file" wire:model="fichierImport" accept=".xlsx,.xls" class="hidden">
+                        </label>
+                        <button type="button" wire:click="importerNotes"
+                            wire:loading.attr="disabled" wire:target="importerNotes,fichierImport"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span wire:loading.remove wire:target="importerNotes">Importer</span>
+                            <span wire:loading wire:target="importerNotes">Import…</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            @error('fichierImport')
+                <p class="mt-3 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+
+            @if ($resultatImport)
+                @if ($resultatImport['hors_cours'] ?? false)
+                    <div class="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+                        Ce fichier correspond à un <strong>autre cours ou examen</strong>. Aucune note n'a été importée.
+                    </div>
+                @else
+                    <div class="mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+                        <p class="font-semibold">✓ {{ $resultatImport['importees'] }} note(s) enregistrée(s).</p>
+                        @if (!empty($resultatImport['ignorees']))
+                            <p class="mt-1 text-amber-700">Ignorés ({{ count($resultatImport['ignorees']) }}) :
+                                {{ implode(' · ', array_slice($resultatImport['ignorees'], 0, 10)) }}{{ count($resultatImport['ignorees']) > 10 ? '…' : '' }}</p>
+                        @endif
+                        @if (!empty($resultatImport['erreurs']))
+                            <p class="mt-1 text-red-700">Lignes en erreur ({{ count($resultatImport['erreurs']) }}) :
+                                {{ implode(' · ', array_slice($resultatImport['erreurs'], 0, 10)) }}{{ count($resultatImport['erreurs']) > 10 ? '…' : '' }}</p>
+                        @endif
+                    </div>
+                @endif
+            @endif
         </div>
     @endif
 
