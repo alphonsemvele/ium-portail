@@ -1,11 +1,13 @@
 <?php
 use function Laravel\Folio\{name, middleware};
 use Livewire\Volt\Component;
+use Livewire\WithFileUploads;
 use App\Models\Ue;
 use App\Models\Cycle;
 use App\Models\Filiere;
 use App\Models\Specialite;
 use App\Models\Examen;
+use App\Services\ClasseurProgramme;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -13,6 +15,12 @@ name('admin.ue.index');
 middleware(['auth', 'verified']);
 
 new class extends Component {
+    use WithFileUploads;
+
+    // Import Excel du programme (UE + matières).
+    public $fichierProgramme;
+    public ?array $resultatProgramme = null;
+
     public $ues     = [];   // chargé une fois, jamais filtré par Livewire
     public $cycles  = [];
     public $filieres = [];
@@ -299,6 +307,43 @@ new class extends Component {
         $this->notificationType    = 'success';
         $this->showNotification    = true;
     }
+
+    private function showErrorNotification($message)
+    {
+        $this->notificationMessage = $message;
+        $this->notificationType    = 'error';
+        $this->showNotification    = true;
+    }
+
+    // ── Programme : modèle Excel & import ─────────────────────────────────────
+
+    /** Télécharge le modèle Excel (UE + matières, avec listes déroulantes). */
+    public function telechargerProgramme()
+    {
+        return ClasseurProgramme::telecharger();
+    }
+
+    /** Importe le classeur rempli : crée/met à jour les UE et leurs matières. */
+    public function importerProgramme()
+    {
+        $this->validate(
+            ['fichierProgramme' => 'required|file|mimes:xlsx,xls|max:5120'],
+            [
+                'fichierProgramme.required' => 'Choisissez d’abord un fichier Excel.',
+                'fichierProgramme.mimes'    => 'Le fichier doit être un classeur Excel (.xlsx).',
+                'fichierProgramme.max'      => 'Fichier trop volumineux (5 Mo maximum).',
+            ]
+        );
+
+        $this->resultatProgramme = ClasseurProgramme::importer($this->fichierProgramme->getRealPath());
+        $this->reset('fichierProgramme');
+        $this->loadData();
+
+        $rp = $this->resultatProgramme;
+        $this->showSuccessNotification(
+            "{$rp['ues_creees']} UE créée(s), {$rp['matieres_creees']} matière(s) créée(s)."
+        );
+    }
 };
 ?>
 
@@ -315,6 +360,72 @@ new class extends Component {
                     <button wire:click="openAddModal" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">Ajouter une UE</button>
                 </div>
             </div>
+
+    {{-- ── Création en masse par Excel (UE + matières) ── --}}
+    <div class="bg-white rounded-2xl shadow p-4 sm:p-5 mb-8 border border-emerald-100">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <h2 class="text-base font-semibold text-gray-800 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    Créer les UE et matières par fichier Excel
+                </h2>
+                <p class="text-sm text-gray-500 mt-1">
+                    Téléchargez le modèle (cycle, département, filière, spécialité en listes déroulantes),
+                    renseignez les UE et leurs matières avec codes, crédits et heures, puis réimportez-le.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" wire:click="telechargerProgramme"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Télécharger le modèle Excel
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <label class="inline-flex items-center gap-2 px-3 py-2.5 bg-white border border-gray-300 rounded-xl text-sm text-gray-600 cursor-pointer hover:bg-gray-50 transition">
+                        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
+                        </svg>
+                        <span wire:loading.remove wire:target="fichierProgramme">
+                            {{ $fichierProgramme ? $fichierProgramme->getClientOriginalName() : 'Choisir un fichier…' }}
+                        </span>
+                        <span wire:loading wire:target="fichierProgramme">Chargement…</span>
+                        <input type="file" wire:model="fichierProgramme" accept=".xlsx,.xls" class="hidden">
+                    </label>
+                    <button type="button" wire:click="importerProgramme"
+                        wire:loading.attr="disabled" wire:target="importerProgramme,fichierProgramme"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span wire:loading.remove wire:target="importerProgramme">Importer</span>
+                        <span wire:loading wire:target="importerProgramme">Import…</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        @error('fichierProgramme')
+            <p class="mt-3 text-sm text-red-600">{{ $message }}</p>
+        @enderror
+
+        @if ($resultatProgramme)
+            <div class="mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+                <p class="font-semibold">
+                    ✓ {{ $resultatProgramme['ues_creees'] }} UE créée(s), {{ $resultatProgramme['ues_maj'] }} mise(s) à jour ·
+                    {{ $resultatProgramme['matieres_creees'] }} matière(s) créée(s), {{ $resultatProgramme['matieres_maj'] }} mise(s) à jour.
+                </p>
+                @if (!empty($resultatProgramme['erreurs']))
+                    <p class="mt-1 text-red-700">
+                        {{ count($resultatProgramme['erreurs']) }} ligne(s) ignorée(s) :
+                        {{ implode(' · ', array_slice($resultatProgramme['erreurs'], 0, 8)) }}{{ count($resultatProgramme['erreurs']) > 8 ? '…' : '' }}
+                    </p>
+                @endif
+            </div>
+        @endif
+    </div>
 
     {{-- ── Barre de recherche Alpine (client-side, séparée du bouton) ── --}}
     <div class="mb-8" x-data="ueSearch()" x-init="init()">
